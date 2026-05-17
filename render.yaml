@@ -1,0 +1,41 @@
+# render.yaml — Render Blueprint (Infrastructure-as-Code)
+# Deploy via: Render Dashboard → New → Blueprint → Connect this repo
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # --- Backend (FastAPI) ---
+  - type: web
+    name: materials-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: materials-db
+          property: connectionURI
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false  # Set manually to your frontend URL after first deploy
+      - key: DOCS_ENABLED
+        value: "false"
+    healthCheckPath: /health
+
+  # --- Frontend (Streamlit) ---
+  - type: web
+    name: materials-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: BACKEND_URL
+        sync: false  # Set manually to your backend URL + /api/v1 after first deploy
+
+databases:
+  - name: materials-db
+    plan: free
+    databaseName: materials_optimization
+    user: materials_user
